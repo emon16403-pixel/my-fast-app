@@ -1,0 +1,1598 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Currency Converter</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    /* Base typography and smooth theme transitions */
+    * {
+      box-sizing: border-box;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: linear-gradient(180deg, #dff5ef 0%, #eef7f4 36%, #e5efec 100%);
+      color: #111827;
+      transition: background 0.25s ease, color 0.25s ease;
+    }
+
+    /* Dark mode overrides */
+    body.dark-mode {
+      background: linear-gradient(180deg, #071324 0%, #0b192e 55%, #06101e 100%);
+      color: #f3f4f6;
+    }
+
+    body.dark-mode .surface-card {
+      background-color: #102038;
+      border-color: #1e3556;
+      color: #f3f4f6;
+    }
+
+    body.dark-mode .soft-pill {
+      background-color: #162b4a;
+      color: #cbd5e1;
+      border-color: #24416b;
+    }
+
+    body.dark-mode .soft-pill.active-pill {
+      background-color: #10b981;
+      color: #04130d;
+      border-color: #10b981;
+    }
+
+    body.dark-mode .segment-track {
+      background-color: #132540;
+    }
+
+    body.dark-mode .segment-active {
+      background-color: #1d365c;
+      color: #ffffff;
+    }
+
+    body.dark-mode .muted-text {
+      color: #94a3b8;
+    }
+
+    body.dark-mode .dropdown-menu {
+      background-color: #0e1d33;
+      border-color: #233e66;
+      color: #f3f4f6;
+    }
+
+    body.dark-mode .dropdown-search {
+      background-color: #152947;
+      border-color: #284775;
+      color: #f9fafb;
+    }
+
+    body.dark-mode .dropdown-item:hover {
+      background-color: #182f52;
+    }
+
+    body.dark-mode .modal-sheet {
+      background-color: #0f1f36;
+      border-color: #223c63;
+      color: #f3f4f6;
+    }
+
+    /* Hide horizontal scrollbars on pill rows while keeping swipe/scroll functional */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* Remove number input spinners */
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="number"] {
+      -moz-appearance: textfield;
+    }
+
+    /* Subtle swap rotation */
+    .swap-spin {
+      transform: rotate(180deg);
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-emerald-200 selection:text-emerald-950">
+  <!-- App Shell -->
+  <div class="max-w-md mx-auto min-h-screen px-4 pt-5 pb-12 flex flex-col gap-4">
+
+    <!-- Top Header -->
+    <header class="flex items-center justify-between">
+      <div>
+        <h1 id="app-title" class="text-xl font-bold tracking-tight">Currency Converter</h1>
+        <p id="last-updated-label" class="text-[11px] muted-text text-gray-500 mt-0.5">
+          Last Updated: Live Mid-Market
+        </p>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button
+          id="refresh-rates-btn"
+          type="button"
+          title="Refresh exchange rates"
+          class="surface-card bg-white/90 border border-gray-200/80 rounded-full p-2.5 shadow-sm hover:scale-105 active:scale-95 transition flex items-center justify-center"
+        >
+          <svg id="refresh-icon" class="w-4 h-4 text-emerald-600 transition-transform duration-500" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+        </button>
+
+        <button
+          id="open-settings-btn"
+          type="button"
+          title="Settings"
+          class="surface-card bg-white/90 border border-gray-200/80 rounded-full p-2.5 shadow-sm hover:scale-105 active:scale-95 transition flex items-center justify-center"
+        >
+          <svg class="w-4 h-4 text-gray-700 dark:text-gray-200" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Primary Segmented Tabs: Converter | Calculate | Favorites -->
+    <nav class="segment-track bg-white/80 p-1 rounded-2xl grid grid-cols-3 gap-1 shadow-sm border border-white/70">
+      <button
+        id="tab-converter"
+        type="button"
+        class="segment-active py-2 px-2 rounded-xl text-xs font-semibold bg-white text-gray-900 shadow-sm transition"
+      >
+        Converter
+      </button>
+      <button
+        id="tab-calculate"
+        type="button"
+        class="py-2 px-2 rounded-xl text-xs font-semibold text-gray-500 hover:text-gray-800 transition"
+      >
+        Calculate
+      </button>
+      <button
+        id="tab-favorites"
+        type="button"
+        class="py-2 px-2 rounded-xl text-xs font-semibold text-gray-500 hover:text-gray-800 transition"
+      >
+        Favorites
+      </button>
+    </nav>
+
+    <!-- SCREEN 1 & 2: CONVERTER + CALCULATOR -->
+    <main id="converter-screen" class="flex flex-col gap-3.5">
+
+      <!-- Card Rate Mode Pills -->
+      <div class="flex items-center justify-between gap-2">
+        <div id="rate-mode-pills" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
+          <button data-mode="custom" type="button" class="soft-pill active-pill px-3 py-1.5 rounded-full text-xs font-semibold bg-gray-900 text-white border border-gray-900 whitespace-nowrap transition">
+            Custom
+          </button>
+          <button data-mode="mastercard" type="button" class="soft-pill px-3 py-1.5 rounded-full text-xs font-semibold bg-white text-gray-700 border border-gray-200 whitespace-nowrap transition">
+            Mastercard
+          </button>
+          <button data-mode="visa" type="button" class="soft-pill px-3 py-1.5 rounded-full text-xs font-semibold bg-white text-gray-700 border border-gray-200 whitespace-nowrap transition">
+            Visa
+          </button>
+          <button data-mode="amex" type="button" class="soft-pill px-3 py-1.5 rounded-full text-xs font-semibold bg-white text-gray-700 border border-gray-200 whitespace-nowrap transition">
+            Amex
+          </button>
+        </div>
+
+        <button
+          id="save-favorite-pair-btn"
+          type="button"
+          title="Save pair to Favorites"
+          class="surface-card shrink-0 bg-white border border-gray-200 rounded-full px-2.5 py-1.5 text-[11px] font-semibold text-emerald-700 hover:bg-emerald-50 transition flex items-center gap-1 shadow-sm"
+        >
+          <span id="favorite-star-icon">☆</span>
+          <span id="favorite-btn-label">Save</span>
+        </button>
+      </div>
+
+      <!-- FROM + SWAP + TO Stack -->
+      <div class="relative flex flex-col gap-2.5">
+
+        <!-- FROM Card -->
+        <div class="surface-card bg-white rounded-3xl p-4 border border-gray-100 shadow-sm">
+          <div class="flex items-center justify-between mb-1.5">
+            <span id="from-label" class="text-xs font-medium text-gray-500 muted-text">From</span>
+
+            <!-- FROM Currency Picker Trigger -->
+            <div class="relative">
+              <button
+                id="from-currency-btn"
+                type="button"
+                class="flex items-center gap-1.5 bg-gray-50 hover:bg-gray-100 border border-gray-200/80 rounded-full px-3 py-1 text-xs font-bold text-gray-900 transition"
+              >
+                <span id="from-flag" class="text-base leading-none">🇺🇸</span>
+                <span id="from-code">USD</span>
+                <svg class="w-3.5 h-3.5 text-gray-500" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+                </svg>
+              </button>
+
+              <!-- FROM Dropdown -->
+              <div
+                id="from-dropdown"
+                class="dropdown-menu hidden absolute right-0 mt-2 w-72 max-h-80 bg-white border border-gray-200 rounded-2xl shadow-xl z-30 p-2.5 flex flex-col gap-2"
+              >
+                <input
+                  id="from-search-input"
+                  type="text"
+                  placeholder="Search country, currency or code..."
+                  class="dropdown-search w-full px-3 py-2 text-xs rounded-xl bg-gray-50 border border-gray-200 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                />
+                <div>
+                  <div class="text-[10px] font-semibold uppercase tracking-wider text-gray-400 px-1 mb-1">
+                    Recently Used
+                  </div>
+                  <div id="from-recent-chips" class="flex flex-wrap gap-1 px-1"></div>
+                </div>
+                <div id="from-currency-list" class="overflow-y-auto max-h-44 flex flex-col gap-0.5 pr-0.5"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Amount Row -->
+          <div class="flex items-baseline gap-1.5">
+            <span id="from-symbol" class="text-2xl font-bold text-gray-400">$</span>
+            <input
+              id="from-amount"
+              type="number"
+              step="any"
+              min="0"
+              value="150"
+              class="w-full bg-transparent text-3xl font-extrabold tracking-tight text-gray-900 dark:text-white focus:outline-none tabular-nums"
+            />
+          </div>
+
+          <div class="flex items-center justify-between mt-2 text-xs text-gray-500 muted-text tabular-nums">
+            <span id="from-balance">Balance: $5,655.00</span>
+            <span id="from-currency-name" class="truncate max-w-[150px]">United States Dollar</span>
+          </div>
+        </div>
+
+        <!-- Center Mint Swap Button -->
+        <div class="flex justify-center -my-5 z-20 pointer-events-none">
+          <button
+            id="swap-btn"
+            type="button"
+            title="Swap currencies"
+            class="pointer-events-auto w-11 h-11 rounded-full bg-emerald-400 hover:bg-emerald-500 active:scale-95 text-gray-950 shadow-md ring-4 ring-[#eef7f4] dark:ring-[#0b192e] flex items-center justify-center transition"
+          >
+            <svg id="swap-icon" class="w-5 h-5 transition-transform duration-300" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4" />
+            </svg>
+          </button>
+        </div>
+
+        <!-- TO Card -->
+        <div class="surface-card bg-white rounded-3xl p-4 border border-gray-100 shadow-sm">
+          <div class="flex items-center justify-between mb-1.5">
+            <span id="to-label" class="text-xs font-medium text-gray-500 muted-text">To</span>
+
+            <!-- TO Currency Picker Trigger -->
+            <div class="relative">
+              <button
+                id="to-currency-btn"
+                type="button"
+                class="flex items-center gap-1.5 bg-gray-50 hover:bg-gray-100 border border-gray-200/80 rounded-full px-3 py-1 text-xs font-bold text-gray-900 transition"
+              >
+                <span id="to-flag" class="text-base leading-none">🇬🇧</span>
+                <span id="to-code">GBP</span>
+                <svg class="w-3.5 h-3.5 text-gray-500" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+                </svg>
+              </button>
+
+              <!-- TO Dropdown -->
+              <div
+                id="to-dropdown"
+                class="dropdown-menu hidden absolute right-0 mt-2 w-72 max-h-80 bg-white border border-gray-200 rounded-2xl shadow-xl z-30 p-2.5 flex flex-col gap-2"
+              >
+                <input
+                  id="to-search-input"
+                  type="text"
+                  placeholder="Search country, currency or code..."
+                  class="dropdown-search w-full px-3 py-2 text-xs rounded-xl bg-gray-50 border border-gray-200 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                />
+                <div>
+                  <div class="text-[10px] font-semibold uppercase tracking-wider text-gray-400 px-1 mb-1">
+                    Recently Used
+                  </div>
+                  <div id="to-recent-chips" class="flex flex-wrap gap-1 px-1"></div>
+                </div>
+                <div id="to-currency-list" class="overflow-y-auto max-h-44 flex flex-col gap-0.5 pr-0.5"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Converted Output Row -->
+          <div class="flex items-baseline justify-between gap-2">
+            <div class="flex items-baseline gap-1.5 overflow-hidden">
+              <span id="to-symbol" class="text-2xl font-bold text-gray-400">£</span>
+              <span id="to-amount" class="text-3xl font-extrabold tracking-tight text-gray-900 dark:text-white tabular-nums truncate">
+                118.50
+              </span>
+            </div>
+            <span id="fee-badge" class="shrink-0 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700">
+              0% Fee
+            </span>
+          </div>
+
+          <div class="flex items-center justify-between mt-2 text-xs text-gray-500 muted-text tabular-nums">
+            <span id="to-balance">Balance: £5,655.00</span>
+            <span id="fx-rate-summary" class="font-medium text-emerald-700 dark:text-emerald-400">
+              1 USD = 0.7900 GBP
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Quick Convert Preset Pills -->
+      <section class="surface-card bg-white rounded-3xl p-3.5 border border-gray-100 shadow-sm">
+        <div class="flex items-center justify-between mb-2">
+          <h2 id="quick-convert-title" class="text-xs font-bold text-gray-800 dark:text-gray-100">Quick Convert</h2>
+          <button
+            id="record-conversion-btn"
+            type="button"
+            class="text-[11px] font-semibold text-emerald-600 hover:underline"
+          >
+            + Save to History
+          </button>
+        </div>
+        <div id="quick-amount-pills" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
+          <button data-amount="10" type="button" class="soft-pill px-3.5 py-1.5 rounded-full text-xs font-semibold bg-gray-50 text-gray-700 border border-gray-200 whitespace-nowrap transition">$10</button>
+          <button data-amount="20" type="button" class="soft-pill px-3.5 py-1.5 rounded-full text-xs font-semibold bg-gray-50 text-gray-700 border border-gray-200 whitespace-nowrap transition">$20</button>
+          <button data-amount="50" type="button" class="soft-pill px-3.5 py-1.5 rounded-full text-xs font-semibold bg-gray-50 text-gray-700 border border-gray-200 whitespace-nowrap transition">$50</button>
+          <button data-amount="100" type="button" class="soft-pill px-3.5 py-1.5 rounded-full text-xs font-semibold bg-gray-50 text-gray-700 border border-gray-200 whitespace-nowrap transition">$100</button>
+          <button data-amount="200" type="button" class="soft-pill px-3.5 py-1.5 rounded-full text-xs font-semibold bg-gray-50 text-gray-700 border border-gray-200 whitespace-nowrap transition">$200</button>
+          <button data-amount="500" type="button" class="soft-pill px-3.5 py-1.5 rounded-full text-xs font-semibold bg-gray-50 text-gray-700 border border-gray-200 whitespace-nowrap transition">$500</button>
+        </div>
+      </section>
+
+      <!-- Calculator Helper Panel (shown when Calculate tab is selected) -->
+      <section id="calculator-panel" class="hidden surface-card bg-white rounded-3xl p-4 border border-gray-100 shadow-sm">
+        <div class="flex items-center justify-between mb-3">
+          <h2 id="calc-panel-title" class="text-xs font-bold text-gray-800 dark:text-gray-100">Travel Tip & Split Calculator</h2>
+          <span class="text-[11px] text-emerald-600 font-semibold">Live Converted</span>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5 mb-3">
+          <div>
+            <label for="tip-percent-input" class="block text-[11px] text-gray-500 muted-text mb-1">Tip / Markup (%)</label>
+            <input
+              id="tip-percent-input"
+              type="number"
+              min="0"
+              max="100"
+              value="10"
+              class="w-full px-3 py-2 text-xs font-semibold rounded-xl bg-gray-50 dark:bg-[#152947] border border-gray-200 dark:border-[#284775] focus:outline-none focus:ring-2 focus:ring-emerald-500 tabular-nums"
+            />
+          </div>
+          <div>
+            <label for="split-ways-input" class="block text-[11px] text-gray-500 muted-text mb-1">Split Ways</label>
+            <input
+              id="split-ways-input"
+              type="number"
+              min="1"
+              max="50"
+              value="2"
+              class="w-full px-3 py-2 text-xs font-semibold rounded-xl bg-gray-50 dark:bg-[#152947] border border-gray-200 dark:border-[#284775] focus:outline-none focus:ring-2 focus:ring-emerald-500 tabular-nums"
+            />
+          </div>
+        </div>
+
+        <div id="calc-result-text" class="text-xs font-semibold text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/50 rounded-2xl p-3 tabular-nums">
+          Total with 10%: £130.35 (£65.18 / 2 people)
+        </div>
+      </section>
+
+      <!-- Exchange Rate Chart Card -->
+      <section id="chart-card" class="surface-card bg-white rounded-3xl p-4 border border-gray-100 shadow-sm">
+        <div class="flex items-start justify-between gap-2 mb-1">
+          <div>
+            <h2 id="chart-title" class="text-xs font-bold text-gray-800 dark:text-gray-100">Exchange Rate Chart</h2>
+            <p id="chart-pair-subtitle" class="text-[11px] text-gray-500 muted-text tabular-nums">USD to GBP</p>
+          </div>
+          <span id="chart-change-badge" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 tabular-nums">
+            +0.42%
+          </span>
+        </div>
+
+        <div class="flex items-baseline justify-between gap-2 mb-2">
+          <div id="chart-current-rate" class="text-lg font-extrabold tabular-nums">1 USD = 0.7900 GBP</div>
+          <div id="chart-hover-label" class="text-[11px] font-medium text-emerald-600 tabular-nums">Drag or hover chart</div>
+        </div>
+
+        <!-- Interactive SVG Line Chart -->
+        <div class="relative w-full h-36 select-none">
+          <svg id="rate-chart-svg" viewBox="0 0 360 130" class="w-full h-full overflow-visible">
+            <defs>
+              <linearGradient id="chartAreaGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#10b981" stop-opacity="0.28" />
+                <stop offset="100%" stop-color="#10b981" stop-opacity="0.0" />
+              </linearGradient>
+            </defs>
+            <line id="chart-grid-top" x1="0" y1="18" x2="360" y2="18" stroke="#e5e7eb" stroke-dasharray="3 3" stroke-width="1" />
+            <line id="chart-grid-mid" x1="0" y1="62" x2="360" y2="62" stroke="#e5e7eb" stroke-dasharray="3 3" stroke-width="1" />
+            <line id="chart-grid-bot" x1="0" y1="106" x2="360" y2="106" stroke="#e5e7eb" stroke-dasharray="3 3" stroke-width="1" />
+            <path id="chart-area-path" d="" fill="url(#chartAreaGrad)" />
+            <path id="chart-line-path" d="" fill="none" stroke="#10b981" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+            <line id="chart-scrub-line" x1="0" y1="10" x2="0" y2="112" stroke="#059669" stroke-width="1.2" stroke-dasharray="2 2" opacity="0" />
+            <circle id="chart-scrub-dot" cx="0" cy="0" r="4.5" fill="#10b981" stroke="#ffffff" stroke-width="2" opacity="0" />
+          </svg>
+        </div>
+
+        <div class="flex items-center justify-between text-[10px] text-gray-400 tabular-nums mt-1 mb-2.5">
+          <span id="chart-min-label">Low: 0.00</span>
+          <span id="chart-max-label">High: 0.00</span>
+        </div>
+
+        <!-- Timeframe Pills: 24 Hours | 7 Days | 30 Days | 3 Months | 1 Year -->
+        <div id="chart-timeframe-pills" class="grid grid-cols-5 gap-1">
+          <button data-tf="24H" type="button" class="soft-pill active-pill py-1.5 rounded-xl text-[11px] font-semibold bg-gray-900 text-white border border-gray-900 transition">24H</button>
+          <button data-tf="7D" type="button" class="soft-pill py-1.5 rounded-xl text-[11px] font-semibold bg-gray-50 text-gray-600 border border-gray-200 transition">7D</button>
+          <button data-tf="30D" type="button" class="soft-pill py-1.5 rounded-xl text-[11px] font-semibold bg-gray-50 text-gray-600 border border-gray-200 transition">30D</button>
+          <button data-tf="3M" type="button" class="soft-pill py-1.5 rounded-xl text-[11px] font-semibold bg-gray-50 text-gray-600 border border-gray-200 transition">3M</button>
+          <button data-tf="1Y" type="button" class="soft-pill py-1.5 rounded-xl text-[11px] font-semibold bg-gray-50 text-gray-600 border border-gray-200 transition">1Y</button>
+        </div>
+      </section>
+
+      <!-- Recent Conversions -->
+      <section class="surface-card bg-white rounded-3xl p-4 border border-gray-100 shadow-sm">
+        <div class="flex items-center justify-between mb-2.5">
+          <h2 id="recent-conversions-title" class="text-xs font-bold text-gray-800 dark:text-gray-100">Recent Conversions</h2>
+          <button id="clear-history-btn" type="button" class="text-[11px] font-medium text-gray-400 hover:text-red-500 transition">
+            Clear
+          </button>
+        </div>
+        <div id="recent-conversions-list" class="flex flex-col gap-2"></div>
+      </section>
+    </main>
+
+    <!-- SCREEN 3: FAVORITES -->
+    <section id="favorites-screen" class="hidden flex-col gap-3">
+      <div class="surface-card bg-white rounded-3xl p-4 border border-gray-100 shadow-sm">
+        <div class="flex items-center justify-between mb-1">
+          <h2 id="favorites-heading" class="text-sm font-bold">Favorite Currency Pairs</h2>
+          <button
+            id="add-current-favorite-btn"
+            type="button"
+            class="px-3 py-1 rounded-full text-[11px] font-semibold bg-emerald-500 hover:bg-emerald-600 text-white transition"
+          >
+            + Add Active Pair
+          </button>
+        </div>
+        <p id="favorites-subtitle" class="text-xs text-gray-500 muted-text mb-3">
+          Tap any pair to convert quickly or load it into the main converter.
+        </p>
+
+        <div id="favorites-list" class="flex flex-col gap-3"></div>
+      </div>
+    </section>
+
+    <!-- Toast Notification Banner -->
+    <div
+      id="toast-message"
+      class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 bg-gray-900 text-white text-xs font-medium px-4 py-2.5 rounded-full shadow-lg border border-gray-700/60 max-w-[90vw] text-center"
+    ></div>
+
+    <!-- Settings Modal -->
+    <div
+      id="settings-overlay"
+      class="hidden fixed inset-0 z-40 bg-black/40 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-0 sm:p-4"
+    >
+      <div class="modal-sheet bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 border border-gray-200 shadow-2xl max-h-[88vh] overflow-y-auto flex flex-col gap-4">
+        <div class="flex items-center justify-between border-b border-gray-100 dark:border-gray-800 pb-3">
+          <h2 id="settings-title" class="text-base font-bold">Settings</h2>
+          <button
+            id="close-settings-btn"
+            type="button"
+            class="w-8 h-8 rounded-full bg-gray-100 dark:bg-gray-800 flex items-center justify-center text-gray-600 dark:text-gray-300 font-bold"
+          >
+            ✕
+          </button>
+        </div>
+
+        <!-- Theme Mode -->
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <div id="setting-theme-label" class="text-xs font-bold">Appearance</div>
+            <div class="text-[11px] text-gray-500 muted-text">Switch between Light and Dark mode</div>
+          </div>
+          <div class="flex gap-1.5">
+            <button id="theme-light-btn" type="button" class="px-3 py-1.5 rounded-xl text-xs font-semibold border border-gray-200">Light</button>
+            <button id="theme-dark-btn" type="button" class="px-3 py-1.5 rounded-xl text-xs font-semibold border border-gray-200">Dark</button>
+          </div>
+        </div>
+
+        <!-- Language -->
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <div id="setting-language-label" class="text-xs font-bold">Language</div>
+            <div class="text-[11px] text-gray-500 muted-text">English / বাংলা / 한국어</div>
+          </div>
+          <select
+            id="language-select"
+            class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-gray-50 dark:bg-[#152947] border border-gray-200 dark:border-[#284775] focus:outline-none"
+          >
+            <option value="en">English</option>
+            <option value="bn">বাংলা</option>
+            <option value="ko">한국어</option>
+          </select>
+        </div>
+
+        <!-- Default Currency -->
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <div id="setting-default-currency-label" class="text-xs font-bold">Default Currency</div>
+            <div class="text-[11px] text-gray-500 muted-text">Starting source currency</div>
+          </div>
+          <select
+            id="default-currency-select"
+            class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-gray-50 dark:bg-[#152947] border border-gray-200 dark:border-[#284775] focus:outline-none"
+          ></select>
+        </div>
+
+        <!-- Notifications -->
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <div id="setting-notifications-label" class="text-xs font-bold">Notifications</div>
+            <div class="text-[11px] text-gray-500 muted-text">Show status messages on rate sync</div>
+          </div>
+          <input id="notifications-toggle" type="checkbox" class="w-4 h-4 accent-emerald-500 rounded" />
+        </div>
+
+        <!-- Rate Refresh Frequency -->
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <div id="setting-refresh-label" class="text-xs font-bold">Rate Refresh Frequency</div>
+            <div class="text-[11px] text-gray-500 muted-text">Automatic live rate sync interval</div>
+          </div>
+          <select
+            id="refresh-frequency-select"
+            class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-gray-50 dark:bg-[#152947] border border-gray-200 dark:border-[#284775] focus:outline-none"
+          >
+            <option value="0">Manual</option>
+            <option value="30">Every 30s</option>
+            <option value="60">Every 1m</option>
+            <option value="300">Every 5m</option>
+          </select>
+        </div>
+
+        <!-- About & Privacy Policy -->
+        <div class="grid grid-cols-2 gap-2 pt-1">
+          <button
+            id="about-btn"
+            type="button"
+            class="py-2 px-3 rounded-2xl text-xs font-semibold bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 transition"
+          >
+            About the App
+          </button>
+          <button
+            id="privacy-btn"
+            type="button"
+            class="py-2 px-3 rounded-2xl text-xs font-semibold bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 transition"
+          >
+            Privacy Policy
+          </button>
+        </div>
+
+        <div id="info-panel-box" class="hidden text-xs bg-emerald-50 dark:bg-emerald-950/50 text-emerald-950 dark:text-emerald-200 rounded-2xl p-3 leading-relaxed"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Supported currencies with country, flag, code, symbol, and mock wallet balance
+    const CURRENCIES = {
+      KRW: { code: 'KRW', name: 'South Korean Won', country: 'South Korea', flag: '🇰🇷', symbol: '₩', balance: 1450000 },
+      BDT: { code: 'BDT', name: 'Bangladeshi Taka', country: 'Bangladesh', flag: '🇧🇩', symbol: '৳', balance: 48500 },
+      USD: { code: 'USD', name: 'US Dollar', country: 'United States', flag: '🇺🇸', symbol: '$', balance: 5655 },
+      EUR: { code: 'EUR', name: 'Euro', country: 'Eurozone', flag: '🇪🇺', symbol: '€', balance: 3420 },
+      GBP: { code: 'GBP', name: 'British Pound', country: 'United Kingdom', flag: '🇬🇧', symbol: '£', balance: 5655 },
+      JPY: { code: 'JPY', name: 'Japanese Yen', country: 'Japan', flag: '🇯🇵', symbol: '¥', balance: 280000 },
+      CAD: { code: 'CAD', name: 'Canadian Dollar', country: 'Canada', flag: '🇨🇦', symbol: 'C$', balance: 4120 },
+      AUD: { code: 'AUD', name: 'Australian Dollar', country: 'Australia', flag: '🇦🇺', symbol: 'A$', balance: 3890 },
+      SAR: { code: 'SAR', name: 'Saudi Riyal', country: 'Saudi Arabia', flag: '🇸🇦', symbol: '﷼', balance: 7500 },
+      AED: { code: 'AED', name: 'UAE Dirham', country: 'UAE', flag: '🇦🇪', symbol: 'د.إ', balance: 8200 },
+      INR: { code: 'INR', name: 'Indian Rupee', country: 'India', flag: '🇮🇳', symbol: '₹', balance: 62400 },
+      CNY: { code: 'CNY', name: 'Chinese Yuan', country: 'China', flag: '🇨🇳', symbol: '¥', balance: 19500 }
+    };
+
+    // Base exchange rates expressed as units of currency per 1 USD
+    const usdRates = {
+      USD: 1,
+      EUR: 0.92,
+      GBP: 0.79,
+      KRW: 1390,
+      BDT: 119.5,
+      JPY: 154.2,
+      CAD: 1.39,
+      AUD: 1.53,
+      SAR: 3.75,
+      AED: 3.6725,
+      INR: 84.3,
+      CNY: 7.24
+    };
+
+    // Card network adjustments relative to mid-market rate
+    const MODE_ADJUSTMENTS = {
+      custom: { multiplier: 1.0, feeLabel: '0% Fee' },
+      mastercard: { multiplier: 0.9965, feeLabel: '0.35% Rate' },
+      visa: { multiplier: 0.997, feeLabel: '0.30% Rate' },
+      amex: { multiplier: 0.992, feeLabel: '0.80% Rate' }
+    };
+
+    // UI text translations for English, Bangla, and Korean
+    const I18N = {
+      en: {
+        title: 'Currency Converter',
+        from: 'From',
+        to: 'To',
+        quickConvert: 'Quick Convert',
+        recentConversions: 'Recent Conversions',
+        chartTitle: 'Exchange Rate Chart',
+        favoritesHeading: 'Favorite Currency Pairs',
+        favoritesSubtitle: 'Tap any pair to convert quickly or load it into the main converter.',
+        settingsTitle: 'Settings'
+      },
+      bn: {
+        title: 'কারেন্সি কনভার্টার',
+        from: 'থেকে',
+        to: 'এ',
+        quickConvert: 'দ্রুত রূপান্তর',
+        recentConversions: 'সাম্প্রতিক রূপান্তর',
+        chartTitle: 'বিনিময় হার চার্ট',
+        favoritesHeading: 'প্রিয় মুদ্রা জোড়া',
+        favoritesSubtitle: 'দ্রুত রূপান্তর করতে বা মূল কনভার্টারে লোড করতে যেকোনো জোড়ায় ট্যাপ করুন।',
+        settingsTitle: 'সেটিংস'
+      },
+      ko: {
+        title: '환율 계산기',
+        from: '보내는 통화',
+        to: '받는 통화',
+        quickConvert: '빠른 변환',
+        recentConversions: '최근 변환 내역',
+        chartTitle: '환율 차트',
+        favoritesHeading: '즐겨찾는 통화쌍',
+        favoritesSubtitle: '빠르게 환산하거나 기본 계산기로 불러오려면 통화쌍을 누르세요.',
+        settingsTitle: '설정'
+      }
+    };
+
+    // Application state
+    const state = {
+      activeTab: 'converter',
+      fromCurrency: 'USD',
+      toCurrency: 'GBP',
+      amount: 150,
+      rateMode: 'custom',
+      timeframe: '24H',
+      tipPercent: 10,
+      splitWays: 2,
+      theme: 'light',
+      language: 'en',
+      defaultCurrency: 'USD',
+      notificationsEnabled: true,
+      refreshIntervalSec: 0,
+      isLive: false,
+      recentCurrencies: ['USD', 'GBP', 'KRW', 'BDT'],
+      favorites: [
+        { from: 'KRW', to: 'BDT', quickAmt: 10000 },
+        { from: 'KRW', to: 'USD', quickAmt: 100000 },
+        { from: 'USD', to: 'BDT', quickAmt: 100 },
+        { from: 'EUR', to: 'KRW', quickAmt: 100 }
+      ],
+      history: [
+        { from: 'USD', to: 'GBP', fromAmt: 250, toAmt: 197.5 },
+        { from: 'GBP', to: 'USD', fromAmt: 150, toAmt: 189.87 }
+      ]
+    };
+
+    let autoRefreshTimer = null;
+    let toastTimer = null;
+
+    // DOM element references
+    const tabConverter = document.getElementById('tab-converter');
+    const tabCalculate = document.getElementById('tab-calculate');
+    const tabFavorites = document.getElementById('tab-favorites');
+    const converterScreen = document.getElementById('converter-screen');
+    const favoritesScreen = document.getElementById('favorites-screen');
+    const calculatorPanel = document.getElementById('calculator-panel');
+
+    const fromAmountInput = document.getElementById('from-amount');
+    const fromSymbolEl = document.getElementById('from-symbol');
+    const fromFlagEl = document.getElementById('from-flag');
+    const fromCodeEl = document.getElementById('from-code');
+    const fromBalanceEl = document.getElementById('from-balance');
+    const fromCurrencyNameEl = document.getElementById('from-currency-name');
+
+    const toAmountEl = document.getElementById('to-amount');
+    const toSymbolEl = document.getElementById('to-symbol');
+    const toFlagEl = document.getElementById('to-flag');
+    const toCodeEl = document.getElementById('to-code');
+    const toBalanceEl = document.getElementById('to-balance');
+    const feeBadgeEl = document.getElementById('fee-badge');
+    const fxRateSummaryEl = document.getElementById('fx-rate-summary');
+
+    const swapBtn = document.getElementById('swap-btn');
+    const swapIcon = document.getElementById('swap-icon');
+    const refreshRatesBtn = document.getElementById('refresh-rates-btn');
+    const refreshIcon = document.getElementById('refresh-icon');
+    const lastUpdatedLabel = document.getElementById('last-updated-label');
+
+    const fromCurrencyBtn = document.getElementById('from-currency-btn');
+    const toCurrencyBtn = document.getElementById('to-currency-btn');
+    const fromDropdown = document.getElementById('from-dropdown');
+    const toDropdown = document.getElementById('to-dropdown');
+    const fromSearchInput = document.getElementById('from-search-input');
+    const toSearchInput = document.getElementById('to-search-input');
+    const fromRecentChips = document.getElementById('from-recent-chips');
+    const toRecentChips = document.getElementById('to-recent-chips');
+    const fromCurrencyList = document.getElementById('from-currency-list');
+    const toCurrencyList = document.getElementById('to-currency-list');
+
+    const saveFavoritePairBtn = document.getElementById('save-favorite-pair-btn');
+    const favoriteStarIcon = document.getElementById('favorite-star-icon');
+    const addCurrentFavoriteBtn = document.getElementById('add-current-favorite-btn');
+    const favoritesListEl = document.getElementById('favorites-list');
+
+    const recordConversionBtn = document.getElementById('record-conversion-btn');
+    const clearHistoryBtn = document.getElementById('clear-history-btn');
+    const recentConversionsList = document.getElementById('recent-conversions-list');
+
+    const tipPercentInput = document.getElementById('tip-percent-input');
+    const splitWaysInput = document.getElementById('split-ways-input');
+    const calcResultText = document.getElementById('calc-result-text');
+
+    const chartPairSubtitle = document.getElementById('chart-pair-subtitle');
+    const chartChangeBadge = document.getElementById('chart-change-badge');
+    const chartCurrentRate = document.getElementById('chart-current-rate');
+    const chartMinLabel = document.getElementById('chart-min-label');
+    const chartMaxLabel = document.getElementById('chart-max-label');
+    const chartHoverLabel = document.getElementById('chart-hover-label');
+    const chartSvg = document.getElementById('rate-chart-svg');
+    const chartLinePath = document.getElementById('chart-line-path');
+    const chartAreaPath = document.getElementById('chart-area-path');
+    const chartScrubLine = document.getElementById('chart-scrub-line');
+    const chartScrubDot = document.getElementById('chart-scrub-dot');
+
+    const openSettingsBtn = document.getElementById('open-settings-btn');
+    const closeSettingsBtn = document.getElementById('close-settings-btn');
+    const settingsOverlay = document.getElementById('settings-overlay');
+    const themeLightBtn = document.getElementById('theme-light-btn');
+    const themeDarkBtn = document.getElementById('theme-dark-btn');
+    const languageSelect = document.getElementById('language-select');
+    const defaultCurrencySelect = document.getElementById('default-currency-select');
+    const notificationsToggle = document.getElementById('notifications-toggle');
+    const refreshFrequencySelect = document.getElementById('refresh-frequency-select');
+    const aboutBtn = document.getElementById('about-btn');
+    const privacyBtn = document.getElementById('privacy-btn');
+    const infoPanelBox = document.getElementById('info-panel-box');
+    const toastMessage = document.getElementById('toast-message');
+
+    // Format a number cleanly according to currency magnitude
+    function formatMoney(value, code) {
+      const curr = CURRENCIES[code] || CURRENCIES.USD;
+      const num = Number.isFinite(value) ? value : 0;
+      const decimals = ['KRW', 'JPY'].includes(code) && Math.abs(num) >= 100 ? 0 : 2;
+      const formatted = Math.abs(num).toLocaleString(undefined, {
+        minimumFractionDigits: decimals,
+        maximumFractionDigits: decimals
+      });
+      return `${curr.symbol}${formatted}`;
+    }
+
+    // Format unit exchange rate cleanly
+    function formatRate(rate) {
+      if (!Number.isFinite(rate) || rate <= 0) return '0.00';
+      if (rate >= 100) return rate.toFixed(2);
+      if (rate >= 1) return rate.toFixed(4);
+      return rate.toFixed(5);
+    }
+
+    // Show non-blocking toast notification
+    function showToast(msg) {
+      toastMessage.textContent = msg;
+      toastMessage.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toastMessage.classList.add('hidden');
+      }, 2600);
+    }
+
+    // Compute exchange rate between from and to currencies including card mode
+    function getEffectiveRate(fromCode = state.fromCurrency, toCode = state.toCurrency, mode = state.rateMode) {
+      const fromUsd = usdRates[fromCode] || 1;
+      const toUsd = usdRates[toCode] || 1;
+      const baseRate = toUsd / fromUsd;
+      const adj = MODE_ADJUSTMENTS[mode] || MODE_ADJUSTMENTS.custom;
+      return baseRate * adj.multiplier;
+    }
+
+    // Track recently used currency codes
+    function pushRecentCurrency(code) {
+      if (!CURRENCIES[code]) return;
+      state.recentCurrencies = [code, ...state.recentCurrencies.filter((c) => c !== code)].slice(0, 5);
+      savePreferences();
+    }
+
+    // Save preferences to localStorage safely
+    function savePreferences() {
+      try {
+        localStorage.setItem('fx_app_prefs_v1', JSON.stringify({
+          theme: state.theme,
+          language: state.language,
+          defaultCurrency: state.defaultCurrency,
+          notificationsEnabled: state.notificationsEnabled,
+          refreshIntervalSec: state.refreshIntervalSec,
+          recentCurrencies: state.recentCurrencies,
+          favorites: state.favorites,
+          history: state.history
+        }));
+      } catch (err) {
+        // Ignore storage errors in restricted contexts
+      }
+    }
+
+    // Load saved preferences from localStorage safely
+    function loadPreferences() {
+      try {
+        const raw = localStorage.getItem('fx_app_prefs_v1');
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (parsed.theme === 'dark' || parsed.theme === 'light') state.theme = parsed.theme;
+        if (I18N[parsed.language]) state.language = parsed.language;
+        if (CURRENCIES[parsed.defaultCurrency]) {
+          state.defaultCurrency = parsed.defaultCurrency;
+          state.fromCurrency = parsed.defaultCurrency;
+        }
+        if (typeof parsed.notificationsEnabled === 'boolean') {
+          state.notificationsEnabled = parsed.notificationsEnabled;
+        }
+        if (typeof parsed.refreshIntervalSec === 'number') {
+          state.refreshIntervalSec = parsed.refreshIntervalSec;
+        }
+        if (Array.isArray(parsed.recentCurrencies) && parsed.recentCurrencies.length) {
+          state.recentCurrencies = parsed.recentCurrencies.filter((c) => CURRENCIES[c]).slice(0, 5);
+        }
+        if (Array.isArray(parsed.favorites) && parsed.favorites.length) {
+          state.favorites = parsed.favorites.filter(
+            (f) => f && CURRENCIES[f.from] && CURRENCIES[f.to] && f.from !== f.to
+          );
+        }
+        if (Array.isArray(parsed.history)) {
+          state.history = parsed.history.slice(0, 8);
+        }
+      } catch (err) {
+        // Fallback to defaults
+      }
+    }
+
+    // Apply theme and localized labels
+    function applyThemeAndLanguage() {
+      document.body.classList.toggle('dark-mode', state.theme === 'dark');
+
+      const dict = I18N[state.language] || I18N.en;
+      document.getElementById('app-title').textContent = dict.title;
+      document.getElementById('from-label').textContent = dict.from;
+      document.getElementById('to-label').textContent = dict.to;
+      document.getElementById('quick-convert-title').textContent = dict.quickConvert;
+      document.getElementById('recent-conversions-title').textContent = dict.recentConversions;
+      document.getElementById('chart-title').textContent = dict.chartTitle;
+      document.getElementById('favorites-heading').textContent = dict.favoritesHeading;
+      document.getElementById('favorites-subtitle').textContent = dict.favoritesSubtitle;
+      document.getElementById('settings-title').textContent = dict.settingsTitle;
+
+      themeLightBtn.className = state.theme === 'light'
+        ? 'px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-500 text-white'
+        : 'px-3 py-1.5 rounded-xl text-xs font-semibold border border-gray-200 dark:border-gray-700';
+      themeDarkBtn.className = state.theme === 'dark'
+        ? 'px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-500 text-white'
+        : 'px-3 py-1.5 rounded-xl text-xs font-semibold border border-gray-200 dark:border-gray-700';
+
+      languageSelect.value = state.language;
+      defaultCurrencySelect.value = state.defaultCurrency;
+      notificationsToggle.checked = state.notificationsEnabled;
+      refreshFrequencySelect.value = String(state.refreshIntervalSec);
+    }
+
+    // Populate currency select options in Settings
+    function populateSettingsCurrencySelect() {
+      defaultCurrencySelect.innerHTML = '';
+      Object.values(CURRENCIES).forEach((c) => {
+        const opt = document.createElement('option');
+        opt.value = c.code;
+        opt.textContent = `${c.flag} ${c.code} — ${c.country}`;
+        defaultCurrencySelect.appendChild(opt);
+      });
+      defaultCurrencySelect.value = state.defaultCurrency;
+    }
+
+    // Render currency dropdown list and recently used chips
+    function renderCurrencyDropdown(targetSide) {
+      const isFrom = targetSide === 'from';
+      const searchInput = isFrom ? fromSearchInput : toSearchInput;
+      const recentContainer = isFrom ? fromRecentChips : toRecentChips;
+      const listContainer = isFrom ? fromCurrencyList : toCurrencyList;
+      const query = (searchInput.value || '').trim().toLowerCase();
+
+      recentContainer.innerHTML = '';
+      state.recentCurrencies.forEach((code) => {
+        const c = CURRENCIES[code];
+        if (!c) return;
+        const chip = document.createElement('button');
+        chip.type = 'button';
+        chip.className = 'px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-200 hover:bg-emerald-100 transition';
+        chip.textContent = `${c.flag} ${c.code}`;
+        chip.addEventListener('click', () => {
+          selectCurrency(targetSide, c.code);
+        });
+        recentContainer.appendChild(chip);
+      });
+
+      const matches = Object.values(CURRENCIES).filter((c) => {
+        if (!query) return true;
+        return (
+          c.code.toLowerCase().includes(query) ||
+          c.name.toLowerCase().includes(query) ||
+          c.country.toLowerCase().includes(query) ||
+          c.symbol.toLowerCase().includes(query)
+        );
+      });
+
+      listContainer.innerHTML = '';
+      if (!matches.length) {
+        listContainer.innerHTML = `<div class="text-xs text-gray-400 text-center py-4">No matching currency</div>`;
+        return;
+      }
+
+      matches.forEach((c) => {
+        const row = document.createElement('button');
+        row.type = 'button';
+        row.className = 'dropdown-item w-full flex items-center justify-between px-2.5 py-2 rounded-xl text-left hover:bg-gray-100 transition';
+        row.innerHTML = `
+          <div class="flex items-center gap-2.5 min-w-0">
+            <span class="text-lg leading-none">${c.flag}</span>
+            <div class="min-w-0">
+              <div class="text-xs font-bold truncate">${c.code} <span class="font-normal text-gray-500 muted-text">(${c.symbol})</span></div>
+              <div class="text-[11px] text-gray-500 muted-text truncate">${c.country} • ${c.name}</div>
+            </div>
+          </div>
+          <span class="text-[11px] font-semibold text-emerald-600 ml-2">${formatRate(getEffectiveRate(state.fromCurrency, c.code, 'custom'))}</span>
+        `;
+        row.addEventListener('click', () => {
+          selectCurrency(targetSide, c.code);
+        });
+        listContainer.appendChild(row);
+      });
+    }
+
+    function selectCurrency(targetSide, code) {
+      if (!CURRENCIES[code]) return;
+      if (targetSide === 'from') {
+        if (code === state.toCurrency) {
+          state.toCurrency = state.fromCurrency;
+        }
+        state.fromCurrency = code;
+        fromDropdown.classList.add('hidden');
+        fromSearchInput.value = '';
+      } else {
+        if (code === state.fromCurrency) {
+          state.fromCurrency = state.toCurrency;
+        }
+        state.toCurrency = code;
+        toDropdown.classList.add('hidden');
+        toSearchInput.value = '';
+      }
+      pushRecentCurrency(code);
+      updateUI();
+    }
+
+    function closeAllDropdowns() {
+      fromDropdown.classList.add('hidden');
+      toDropdown.classList.add('hidden');
+    }
+
+    // Generate deterministic series for chart timeframes
+    function buildChartSeries(rate, timeframe) {
+      const pointsMap = { '24H': 24, '7D': 14, '30D': 20, '3M': 18, '1Y': 24 };
+      const swingMap = { '24H': 0.006, '7D': 0.015, '30D': 0.032, '3M': 0.055, '1Y': 0.095 };
+      const count = pointsMap[timeframe] || 24;
+      const swing = swingMap[timeframe] || 0.01;
+      const pairSeed = (state.fromCurrency.charCodeAt(0) * 13 + state.toCurrency.charCodeAt(0) * 29) % 17;
+
+      const values = [];
+      for (let i = 0; i < count; i++) {
+        const progress = i / (count - 1);
+        const wave = Math.sin(progress * Math.PI * 2.4 + pairSeed) * 0.65 + Math.cos(progress * Math.PI * 5.2 + pairSeed * 0.5) * 0.35;
+        const drift = (progress - 0.5) * swing * 0.8;
+        const factor = i === count - 1 ? 1 : 1 + wave * swing + drift;
+        values.push(Math.max(0.00001, rate * factor));
+      }
+      return values;
+    }
+
+    let currentChartSeries = [];
+
+    function renderExchangeRateChart(currentRate) {
+      const series = buildChartSeries(currentRate, state.timeframe);
+      currentChartSeries = series;
+
+      const minVal = Math.min(...series);
+      const maxVal = Math.max(...series);
+      const span = maxVal - minVal || currentRate * 0.01 || 1;
+      const firstVal = series[0];
+      const lastVal = series[series.length - 1];
+      const pctChange = firstVal > 0 ? ((lastVal - firstVal) / firstVal) * 100 : 0;
+
+      chartPairSubtitle.textContent = `${CURRENCIES[state.fromCurrency].country} (${state.fromCurrency}) → ${CURRENCIES[state.toCurrency].country} (${state.toCurrency})`;
+      chartCurrentRate.textContent = `1 ${state.fromCurrency} = ${formatRate(currentRate)} ${state.toCurrency}`;
+
+      const sign = pctChange >= 0 ? '+' : '';
+      chartChangeBadge.textContent = `${sign}${pctChange.toFixed(2)}%`;
+      chartChangeBadge.className = pctChange >= 0
+        ? 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 tabular-nums'
+        : 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-rose-50 text-rose-600 tabular-nums';
+
+      chartMinLabel.textContent = `Low: ${formatRate(minVal)}`;
+      chartMaxLabel.textContent = `High: ${formatRate(maxVal)}`;
+
+      const width = 360;
+      const topPad = 16;
+      const botPad = 112;
+      const plotHeight = botPad - topPad;
+
+      const coords = series.map((val, idx) => {
+        const x = (idx / Math.max(1, series.length - 1)) * width;
+        const norm = (val - minVal) / span;
+        const y = botPad - norm * plotHeight;
+        return { x, y, val };
+      });
+
+      const lineD = coords.map((pt, i) => `${i === 0 ? 'M' : 'L'} ${pt.x.toFixed(1)} ${pt.y.toFixed(1)}`).join(' ');
+      const areaD = `${lineD} L ${width} ${botPad} L 0 ${botPad} Z`;
+
+      chartLinePath.setAttribute('d', lineD);
+      chartAreaPath.setAttribute('d', areaD);
+      chartScrubLine.setAttribute('opacity', '0');
+      chartScrubDot.setAttribute('opacity', '0');
+      chartHoverLabel.textContent = `Period: ${state.timeframe}`;
+    }
+
+    function handleChartPointerMove(clientX) {
+      if (!currentChartSeries.length) return;
+      const rect = chartSvg.getBoundingClientRect();
+      if (!rect.width) return;
+      const relX = Math.max(0, Math.min(rect.width, clientX - rect.left));
+      const ratio = relX / rect.width;
+      const idx = Math.min(
+        currentChartSeries.length - 1,
+        Math.max(0, Math.round(ratio * (currentChartSeries.length - 1)))
+      );
+
+      const minVal = Math.min(...currentChartSeries);
+      const maxVal = Math.max(...currentChartSeries);
+      const span = maxVal - minVal || 1;
+      const val = currentChartSeries[idx];
+      const svgX = (idx / Math.max(1, currentChartSeries.length - 1)) * 360;
+      const svgY = 112 - ((val - minVal) / span) * 96;
+
+      chartScrubLine.setAttribute('x1', svgX.toFixed(1));
+      chartScrubLine.setAttribute('x2', svgX.toFixed(1));
+      chartScrubLine.setAttribute('opacity', '1');
+
+      chartScrubDot.setAttribute('cx', svgX.toFixed(1));
+      chartScrubDot.setAttribute('cy', svgY.toFixed(1));
+      chartScrubDot.setAttribute('opacity', '1');
+
+      chartHoverLabel.textContent = `1 ${state.fromCurrency} = ${formatRate(val)} ${state.toCurrency} (#${idx + 1})`;
+    }
+
+    // Render recent conversions list
+    function renderRecentConversions() {
+      recentConversionsList.innerHTML = '';
+      if (!state.history.length) {
+        recentConversionsList.innerHTML = `<div class="text-xs text-gray-400 text-center py-3">No recent conversions yet</div>`;
+        return;
+      }
+
+      state.history.slice(0, 5).forEach((item) => {
+        const fromC = CURRENCIES[item.from] || CURRENCIES.USD;
+        const toC = CURRENCIES[item.to] || CURRENCIES.GBP;
+        const row = document.createElement('button');
+        row.type = 'button';
+        row.className = 'w-full flex items-center justify-between p-2.5 rounded-2xl bg-gray-50 dark:bg-[#152947] hover:bg-emerald-50/70 dark:hover:bg-[#1b3459] transition text-left';
+        row.innerHTML = `
+          <div class="flex items-center gap-2.5 min-w-0">
+            <span class="text-base">${fromC.flag}</span>
+            <div class="min-w-0">
+              <div class="text-xs font-bold tabular-nums truncate">${formatMoney(item.fromAmt, item.from)} ${item.from} → ${formatMoney(item.toAmt, item.to)} ${item.to}</div>
+              <div class="text-[10px] text-gray-500 muted-text">Tap to load pair</div>
+            </div>
+          </div>
+          <span class="text-base ml-2">${toC.flag}</span>
+        `;
+        row.addEventListener('click', () => {
+          state.fromCurrency = item.from;
+          state.toCurrency = item.to;
+          state.amount = item.fromAmt;
+          fromAmountInput.value = String(item.fromAmt);
+          switchTab('converter');
+          updateUI();
+        });
+        recentConversionsList.appendChild(row);
+      });
+    }
+
+    // Check if active currency pair is saved in favorites
+    function isPairFavorite(fromCode, toCode) {
+      return state.favorites.some((f) => f.from === fromCode && f.to === toCode);
+    }
+
+    function toggleFavoritePair(fromCode, toCode) {
+      if (fromCode === toCode) {
+        showToast('Choose two different currencies.');
+        return;
+      }
+      const existsIdx = state.favorites.findIndex((f) => f.from === fromCode && f.to === toCode);
+      if (existsIdx >= 0) {
+        state.favorites.splice(existsIdx, 1);
+        showToast(`Removed ${fromCode} → ${toCode} from Favorites.`);
+      } else {
+        state.favorites.unshift({ from: fromCode, to: toCode, quickAmt: 100 });
+        showToast(`Saved ${fromCode} → ${toCode} to Favorites.`);
+      }
+      savePreferences();
+      updateFavoriteButtonState();
+      renderFavoritesScreen();
+    }
+
+    function updateFavoriteButtonState() {
+      const saved = isPairFavorite(state.fromCurrency, state.toCurrency);
+      favoriteStarIcon.textContent = saved ? '★' : '☆';
+    }
+
+    // Render Screen 3: Favorites cards with pair, latest rate, today's change, and quick conversion
+    function renderFavoritesScreen() {
+      favoritesListEl.innerHTML = '';
+      if (!state.favorites.length) {
+        favoritesListEl.innerHTML = `<div class="text-xs text-gray-400 text-center py-6">No favorite pairs saved yet.</div>`;
+        return;
+      }
+
+      state.favorites.forEach((fav, index) => {
+        const fromC = CURRENCIES[fav.from] || CURRENCIES.USD;
+        const toC = CURRENCIES[fav.to] || CURRENCIES.BDT;
+        const liveRate = getEffectiveRate(fav.from, fav.to, 'custom');
+        const seed = (fav.from.charCodeAt(0) * 7 + fav.to.charCodeAt(0) * 11) % 9;
+        const changePct = ((seed - 4) * 0.24);
+        const isUp = changePct >= 0;
+        const amt = Number.isFinite(fav.quickAmt) && fav.quickAmt > 0 ? fav.quickAmt : 100;
+        const converted = amt * liveRate;
+
+        const card = document.createElement('div');
+        card.className = 'rounded-2xl border border-gray-200/90 dark:border-[#24416b] bg-gray-50/80 dark:bg-[#142744] p-3.5 flex flex-col gap-2.5';
+        card.innerHTML = `
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="text-lg">${fromC.flag}</span>
+              <span class="text-xs font-extrabold">${fav.from}</span>
+              <span class="text-xs text-gray-400">→</span>
+              <span class="text-lg">${toC.flag}</span>
+              <span class="text-xs font-extrabold">${fav.to}</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <span class="text-[11px] font-bold px-2 py-0.5 rounded-full tabular-nums ${isUp ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-700'}">
+                ${isUp ? '▲ +' : '▼ '}${changePct.toFixed(2)}% today
+              </span>
+              <button data-fav-remove="${index}" type="button" class="text-xs text-gray-400 hover:text-rose-500 px-1" title="Remove favorite">✕</button>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between text-xs tabular-nums">
+            <span class="text-gray-500 muted-text">Latest Rate</span>
+            <span class="font-bold">1 ${fav.from} = ${formatRate(liveRate)} ${fav.to}</span>
+          </div>
+
+          <div class="flex items-center gap-2 pt-1 border-t border-gray-200/70 dark:border-gray-700/60">
+            <input
+              type="number"
+              min="0"
+              step="any"
+              value="${amt}"
+              data-fav-input="${index}"
+              class="w-24 px-2.5 py-1.5 rounded-xl text-xs font-bold bg-white dark:bg-[#0e1d33] border border-gray-200 dark:border-[#284775] focus:outline-none focus:ring-2 focus:ring-emerald-500 tabular-nums"
+            />
+            <div class="flex-1 text-xs font-extrabold text-emerald-700 dark:text-emerald-400 tabular-nums truncate" data-fav-output="${index}">
+              = ${formatMoney(converted, fav.to)}
+            </div>
+            <button
+              data-fav-load="${index}"
+              type="button"
+              class="px-3 py-1.5 rounded-xl text-[11px] font-bold bg-emerald-500 hover:bg-emerald-600 text-white transition"
+            >
+              Use
+            </button>
+          </div>
+        `;
+
+        const quickInput = card.querySelector(`[data-fav-input="${index}"]`);
+        const quickOutput = card.querySelector(`[data-fav-output="${index}"]`);
+        const loadBtn = card.querySelector(`[data-fav-load="${index}"]`);
+        const removeBtn = card.querySelector(`[data-fav-remove="${index}"]`);
+
+        quickInput.addEventListener('input', () => {
+          const val = parseFloat(quickInput.value);
+          const safeVal = Number.isFinite(val) && val >= 0 ? val : 0;
+          fav.quickAmt = safeVal;
+          quickOutput.textContent = `= ${formatMoney(safeVal * liveRate, fav.to)}`;
+          savePreferences();
+        });
+
+        loadBtn.addEventListener('click', () => {
+          state.fromCurrency = fav.from;
+          state.toCurrency = fav.to;
+          state.amount = fav.quickAmt || 100;
+          fromAmountInput.value = String(state.amount);
+          switchTab('converter');
+          updateUI();
+        });
+
+        removeBtn.addEventListener('click', () => {
+          state.favorites.splice(index, 1);
+          savePreferences();
+          updateFavoriteButtonState();
+          renderFavoritesScreen();
+          showToast(`Removed ${fav.from} → ${fav.to}`);
+        });
+
+        favoritesListEl.appendChild(card);
+      });
+    }
+
+    // Master UI refresh function
+    function updateUI() {
+      const fromC = CURRENCIES[state.fromCurrency] || CURRENCIES.USD;
+      const toC = CURRENCIES[state.toCurrency] || CURRENCIES.GBP;
+      const rawAmount = parseFloat(fromAmountInput.value);
+      const amount = Number.isFinite(rawAmount) && rawAmount >= 0 ? rawAmount : 0;
+      state.amount = amount;
+
+      const rate = getEffectiveRate(state.fromCurrency, state.toCurrency, state.rateMode);
+      const converted = amount * rate;
+      const adj = MODE_ADJUSTMENTS[state.rateMode] || MODE_ADJUSTMENTS.custom;
+
+      fromFlagEl.textContent = fromC.flag;
+      fromCodeEl.textContent = fromC.code;
+      fromSymbolEl.textContent = fromC.symbol;
+      fromBalanceEl.textContent = `Balance: ${formatMoney(fromC.balance, fromC.code)}`;
+      fromCurrencyNameEl.textContent = `${fromC.country} • ${fromC.name}`;
+
+      toFlagEl.textContent = toC.flag;
+      toCodeEl.textContent = toC.code;
+      toSymbolEl.textContent = toC.symbol;
+      toAmountEl.textContent = converted.toLocaleString(undefined, {
+        minimumFractionDigits: ['KRW', 'JPY'].includes(toC.code) && converted >= 100 ? 0 : 2,
+        maximumFractionDigits: ['KRW', 'JPY'].includes(toC.code) && converted >= 100 ? 0 : 2
+      });
+      toBalanceEl.textContent = `Balance: ${formatMoney(toC.balance, toC.code)}`;
+      feeBadgeEl.textContent = adj.feeLabel;
+      fxRateSummaryEl.textContent = `1 ${fromC.code} = ${formatRate(rate)} ${toC.code}`;
+
+      // Calculator output
+      const tipPct = Math.max(0, parseFloat(tipPercentInput.value) || 0);
+      const ways = Math.max(1, Math.floor(parseFloat(splitWaysInput.value) || 1));
+      const totalWithTip = converted * (1 + tipPct / 100);
+      const perPerson = totalWithTip / ways;
+      calcResultText.textContent = `Total with ${tipPct}%: ${formatMoney(totalWithTip, toC.code)} (${formatMoney(perPerson, toC.code)} / ${ways} ${ways === 1 ? 'person' : 'people'})`;
+
+      updateFavoriteButtonState();
+      renderExchangeRateChart(rate);
+      renderRecentConversions();
+      renderFavoritesScreen();
+    }
+
+    // Tab switching
+    function switchTab(tabName) {
+      state.activeTab = tabName;
+
+      tabConverter.className = tabName === 'converter'
+        ? 'segment-active py-2 px-2 rounded-xl text-xs font-semibold bg-white text-gray-900 shadow-sm transition'
+        : 'py-2 px-2 rounded-xl text-xs font-semibold text-gray-500 hover:text-gray-800 transition';
+      tabCalculate.className = tabName === 'calculate'
+        ? 'segment-active py-2 px-2 rounded-xl text-xs font-semibold bg-white text-gray-900 shadow-sm transition'
+        : 'py-2 px-2 rounded-xl text-xs font-semibold text-gray-500 hover:text-gray-800 transition';
+      tabFavorites.className = tabName === 'favorites'
+        ? 'segment-active py-2 px-2 rounded-xl text-xs font-semibold bg-white text-gray-900 shadow-sm transition'
+        : 'py-2 px-2 rounded-xl text-xs font-semibold text-gray-500 hover:text-gray-800 transition';
+
+      if (tabName === 'favorites') {
+        converterScreen.classList.add('hidden');
+        favoritesScreen.classList.remove('hidden');
+        favoritesScreen.classList.add('flex');
+        renderFavoritesScreen();
+      } else {
+        favoritesScreen.classList.add('hidden');
+        favoritesScreen.classList.remove('flex');
+        converterScreen.classList.remove('hidden');
+        calculatorPanel.classList.toggle('hidden', tabName !== 'calculate');
+      }
+    }
+
+    // Fetch live rates with automatic fallback to built-in rates
+    async function syncLiveRates(isManual = false) {
+      refreshIcon.classList.add('rotate-180');
+      try {
+        const res = await fetch('https://open.er-api.com/v6/latest/USD');
+        if (!res.ok) throw new Error('Network response not ok');
+        const data = await res.json();
+        if (data && data.rates) {
+          Object.keys(usdRates).forEach((code) => {
+            if (typeof data.rates[code] === 'number' && data.rates[code] > 0) {
+              usdRates[code] = data.rates[code];
+            }
+          });
+          state.isLive = true;
+          const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+          lastUpdatedLabel.textContent = `Last Updated: Live (${timeStr})`;
+          updateUI();
+          if (isManual && state.notificationsEnabled) {
+            showToast('Live exchange rates updated.');
+          }
+        }
+      } catch (err) {
+        lastUpdatedLabel.textContent = 'Last Updated: Mid-Market Reference';
+        updateUI();
+        if (isManual && state.notificationsEnabled) {
+          showToast('Using reference exchange rates.');
+        }
+      } finally {
+        setTimeout(() => refreshIcon.classList.remove('rotate-180'), 400);
+      }
+    }
+
+    function configureAutoRefresh() {
+      if (autoRefreshTimer) {
+        clearInterval(autoRefreshTimer);
+        autoRefreshTimer = null;
+      }
+      if (state.refreshIntervalSec > 0) {
+        autoRefreshTimer = setInterval(() => {
+          syncLiveRates(false);
+        }, state.refreshIntervalSec * 1000);
+      }
+    }
+
+    // Wire up event listeners
+    tabConverter.addEventListener('click', () => switchTab('converter'));
+    tabCalculate.addEventListener('click', () => switchTab('calculate'));
+    tabFavorites.addEventListener('click', () => switchTab('favorites'));
+
+    fromAmountInput.addEventListener('input', updateUI);
+    tipPercentInput.addEventListener('input', updateUI);
+    splitWaysInput.addEventListener('input', updateUI);
+
+    swapBtn.addEventListener('click', () => {
+      const prevFrom = state.fromCurrency;
+      state.fromCurrency = state.toCurrency;
+      state.toCurrency = prevFrom;
+      swapIcon.classList.toggle('swap-spin');
+      updateUI();
+    });
+
+    refreshRatesBtn.addEventListener('click', () => syncLiveRates(true));
+
+    fromCurrencyBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const willOpen = fromDropdown.classList.contains('hidden');
+      closeAllDropdowns();
+      if (willOpen) {
+        renderCurrencyDropdown('from');
+        fromDropdown.classList.remove('hidden');
+        fromSearchInput.focus();
+      }
+    });
+
+    toCurrencyBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const willOpen = toDropdown.classList.contains('hidden');
+      closeAllDropdowns();
+      if (willOpen) {
+        renderCurrencyDropdown('to');
+        toDropdown.classList.remove('hidden');
+        toSearchInput.focus();
+      }
+    });
+
+    fromSearchInput.addEventListener('input', () => renderCurrencyDropdown('from'));
+    toSearchInput.addEventListener('input', () => renderCurrencyDropdown('to'));
+
+    document.addEventListener('click', (e) => {
+      if (!fromDropdown.contains(e.target) && e.target !== fromCurrencyBtn) {
+        fromDropdown.classList.add('hidden');
+      }
+      if (!toDropdown.contains(e.target) && e.target !== toCurrencyBtn) {
+        toDropdown.classList.add('hidden');
+      }
+    });
+
+    // Card mode pills
+    document.querySelectorAll('#rate-mode-pills button').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.rateMode = btn.dataset.mode || 'custom';
+        document.querySelectorAll('#rate-mode-pills button').forEach((b) => {
+          const active = b === btn;
+          b.className = active
+            ? 'soft-pill active-pill px-3 py-1.5 rounded-full text-xs font-semibold bg-gray-900 text-white border border-gray-900 whitespace-nowrap transition'
+            : 'soft-pill px-3 py-1.5 rounded-full text-xs font-semibold bg-white text-gray-700 border border-gray-200 whitespace-nowrap transition';
+        });
+        updateUI();
+      });
+    });
+
+    // Quick amount preset pills
+    document.querySelectorAll('#quick-amount-pills button').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const amt = parseFloat(btn.dataset.amount);
+        if (Number.isFinite(amt)) {
+          state.amount = amt;
+          fromAmountInput.value = String(amt);
+          updateUI();
+        }
+      });
+    });
+
+    // Chart timeframe pills
+    document.querySelectorAll('#chart-timeframe-pills button').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.timeframe = btn.dataset.tf || '24H';
+        document.querySelectorAll('#chart-timeframe-pills button').forEach((b) => {
+          const active = b === btn;
+          b.className = active
+            ? 'soft-pill active-pill py-1.5 rounded-xl text-[11px] font-semibold bg-gray-900 text-white border border-gray-900 transition'
+            : 'soft-pill py-1.5 rounded-xl text-[11px] font-semibold bg-gray-50 text-gray-600 border border-gray-200 transition';
+        });
+        updateUI();
+      });
+    });
+
+    // Chart hover & touch scrubbing
+    chartSvg.addEventListener('mousemove', (e) => handleChartPointerMove(e.clientX));
+    chartSvg.addEventListener('touchmove', (e) => {
+      if (e.touches && e.touches.length) {
+        handleChartPointerMove(e.touches[0].clientX);
+      }
+    }, { passive: true });
+    chartSvg.addEventListener('mouseleave', () => {
+      chartScrubLine.setAttribute('opacity', '0');
+      chartScrubDot.setAttribute('opacity', '0');
+      chartHoverLabel.textContent = `Period: ${state.timeframe}`;
+    });
+
+    // Favorites & history actions
+    saveFavoritePairBtn.addEventListener('click', () => {
+      toggleFavoritePair(state.fromCurrency, state.toCurrency);
+    });
+
+    addCurrentFavoriteBtn.addEventListener('click', () => {
+      toggleFavoritePair(state.fromCurrency, state.toCurrency);
+    });
+
+    recordConversionBtn.addEventListener('click', () => {
+      const rate = getEffectiveRate();
+      const fromAmt = state.amount;
+      const toAmt = fromAmt * rate;
+      state.history.unshift({
+        from: state.fromCurrency,
+        to: state.toCurrency,
+        fromAmt,
+        toAmt
+      });
+      state.history = state.history.slice(0, 8);
+      savePreferences();
+      renderRecentConversions();
+      showToast('Saved to Recent Conversions.');
+    });
+
+    clearHistoryBtn.addEventListener('click', () => {
+      state.history = [];
+      savePreferences();
+      renderRecentConversions();
+      showToast('History cleared.');
+    });
+
+    // Settings modal controls
+    openSettingsBtn.addEventListener('click', () => {
+      infoPanelBox.classList.add('hidden');
+      settingsOverlay.classList.remove('hidden');
+    });
+
+    closeSettingsBtn.addEventListener('click', () => {
+      settingsOverlay.classList.add('hidden');
+    });
+
+    settingsOverlay.addEventListener('click', (e) => {
+      if (e.target === settingsOverlay) {
+        settingsOverlay.classList.add('hidden');
+      }
+    });
+
+    themeLightBtn.addEventListener('click', () => {
+      state.theme = 'light';
+      savePreferences();
+      applyThemeAndLanguage();
+    });
+
+    themeDarkBtn.addEventListener('click', () => {
+      state.theme = 'dark';
+      savePreferences();
+      applyThemeAndLanguage();
+    });
+
+    languageSelect.addEventListener('change', () => {
+      state.language = languageSelect.value;
+      savePreferences();
+      applyThemeAndLanguage();
+    });
+
+    defaultCurrencySelect.addEventListener('change', () => {
+      const code = defaultCurrencySelect.value;
+      if (CURRENCIES[code]) {
+        state.defaultCurrency = code;
+        state.fromCurrency = code;
+        fromAmountInput.value = ['KRW', 'JPY'].includes(code) ? '10000' : '150';
+        savePreferences();
+        updateUI();
+        showToast(`Default currency set to ${code}.`);
+      }
+    });
+
+    notificationsToggle.addEventListener('change', () => {
+      state.notificationsEnabled = notificationsToggle.checked;
+      savePreferences();
+    });
+
+    refreshFrequencySelect.addEventListener('change', () => {
+      state.refreshIntervalSec = parseInt(refreshFrequencySelect.value, 10) || 0;
+      savePreferences();
+      configureAutoRefresh();
+      showToast(state.refreshIntervalSec ? `Auto-refresh every ${state.refreshIntervalSec}s.` : 'Auto-refresh set to Manual.');
+    });
+
+    aboutBtn.addEventListener('click', () => {
+      infoPanelBox.classList.remove('hidden');
+      infoPanelBox.textContent = 'Currency Converter includes multi-currency search, interactive rate charts (24H to 1Y), tip & split calculation, and favorite pair tracking.';
+    });
+
+    privacyBtn.addEventListener('click', () => {
+      infoPanelBox.classList.remove('hidden');
+      infoPanelBox.textContent = 'Privacy Policy: Your theme, language, favorite currency pairs, and recent conversion history are stored locally in your browser.';
+    });
+
+    // Initialize application
+    loadPreferences();
+    populateSettingsCurrencySelect();
+    applyThemeAndLanguage();
+    fromAmountInput.value = String(state.amount);
+    updateUI();
+    configureAutoRefresh();
+    syncLiveRates(false);
+  </script>
+</body>
+</html>
